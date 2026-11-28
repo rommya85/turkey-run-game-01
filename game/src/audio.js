@@ -106,6 +106,11 @@ export function createAudio() {
       tone(784, 0.1, 'triangle');
       tone(1047, 0.18, 'triangle', null, 0.09);
     },
+    /** The final chase's heartbeat: two low thumps, called about twice a second. */
+    heartbeat() {
+      tone(72, 0.12, 'sine');
+      tone(58, 0.16, 'sine', null, 0.16);
+    },
     click() {
       tone(1200, 0.05, 'sine');
     },

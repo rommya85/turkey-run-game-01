@@ -5,7 +5,7 @@
 // about screens or sound. Nothing here allocates after createWorld returns.
 import {
   CORN, ESCAPE_DISTANCE, FEATHER, FIELD, FARMER, HAYSTACK, KNIFE, LIVES,
-  OBSTACLES, PIE, PLAYER, POOL_SIZE, RUN,
+  MIN_JUMP_GAP_SECONDS, OBSTACLES, PIE, PLAYER, POOL_SIZE, RUN,
 } from './config.js';
 import { distancePercent, stageAt, STAGES } from './stages.js';
 
@@ -130,9 +130,26 @@ export function createWorld(random, farmer) {
     return kinds[0][0];
   }
 
+  /**
+   * The jump-cycle guard: a new obstacle (or haystack, which the turkey jumps unless it
+   * ducks to hide) never spawns closer behind another jumpable obstacle than the turkey
+   * needs to land and jump again. Returns false when the spawn must be skipped — the
+   * timer still advances, so the next spawn comes at the normal cadence.
+   */
+  function spacingClear() {
+    const minGap = MIN_JUMP_GAP_SECONDS * state.scrollSpeed;
+    const spawnX = FIELD.width + 40;
+    for (const o of obstacles) {
+      if (!o.active || o.kind === KIND_PUDDLE) continue;
+      if (spawnX - o.x < minGap) return false;
+    }
+    return true;
+  }
+
   function spawnObstacle() {
     const item = free(obstacles);
     if (item === null) return;
+    if (!spacingClear()) return;
     const name = pickObstacleKind(state.stage);
     const def = OBSTACLES[name];
     item.active = true;
@@ -148,6 +165,7 @@ export function createWorld(random, farmer) {
   function spawnHaystack() {
     const item = free(obstacles);
     if (item === null) return;
+    if (!spacingClear()) return;
     item.active = true;
     item.kind = KIND_HAYSTACK;
     item.width = HAYSTACK.width;
@@ -324,7 +342,9 @@ export function createWorld(random, farmer) {
       if (o.kind === KIND_PUDDLE && overlaps(player, o)) player.inPuddle = true;
     }
     const movingRight = controls.run > 0;
-    if (farmer.step(dt, player.x, movingRight, player.hiding, speed)) {
+    // In the last stage the final chase is on: the farmer sprints and never falls back.
+    const sprinting = state.stage === STAGES.length - 1;
+    if (farmer.step(dt, player.x, movingRight, player.hiding, speed, sprinting)) {
       events |= EVENT_CAUGHT;
       events = hurt(events);
       farmer.knockback();

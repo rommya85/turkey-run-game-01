@@ -3,7 +3,7 @@
 // colour. Everything is drawn with flat shapes and canvas text: the turkey, the farmer, the
 // farmyard parallax, the kitchen, the HUD and the panels. Text that holds a number is
 // rebuilt only when the number changes, so a frame allocates nothing.
-import { FIELD, FONT, LIVES, PALETTE } from './config.js';
+import { ESCAPE_DISTANCE, FIELD, FONT, GATE_START_PERCENT, LIVES, PALETTE, PLAYER } from './config.js';
 import { KIND_CORN, KIND_FEATHER, KIND_FENCE, KIND_FLAME, KIND_HAYBALE, KIND_HAYSTACK, KIND_KNIFE, KIND_PIE, KIND_PUDDLE } from './world.js';
 import { distancePercent, STAGES } from './stages.js';
 
@@ -408,6 +408,48 @@ export function createRenderer(canvas) {
     }
   }
 
+  /** The forest finish gate: two pines and a FOREST arch. It scrolls in from the right
+   * edge once the turkey passes GATE_START_PERCENT and reaches the turkey exactly at
+   * 100%, so the win is a visible moment, not an invisible threshold. Purely decorative
+   * — it never collides with anything. */
+  function drawFinishGate(state) {
+    const percent = distancePercent(state.distance);
+    if (state.stage !== STAGES.length - 1 || percent < GATE_START_PERCENT) return;
+    const span = ESCAPE_DISTANCE * ((100 - GATE_START_PERCENT) / 100);
+    const travelled = state.distance - ESCAPE_DISTANCE * (GATE_START_PERCENT / 100);
+    const gateX = FIELD.width - (travelled / span) * (FIELD.width - PLAYER.x);
+    const base = FIELD.groundY;
+    // Two pines.
+    for (const dx of [-78, 78]) {
+      const cx = gateX + dx;
+      context.fillStyle = '#2e5d33';
+      context.beginPath();
+      context.moveTo(cx, base - 168);
+      context.lineTo(cx - 34, base - 96);
+      context.lineTo(cx + 34, base - 96);
+      context.closePath();
+      context.fill();
+      context.fillStyle = '#3a7040';
+      context.beginPath();
+      context.moveTo(cx, base - 128);
+      context.lineTo(cx - 26, base - 66);
+      context.lineTo(cx + 26, base - 66);
+      context.closePath();
+      context.fill();
+      context.fillStyle = '#5a3a22';
+      context.fillRect(cx - 5, base - 66, 10, 66);
+    }
+    // Wooden arch beam and the FOREST sign.
+    context.fillStyle = '#6b4a2f';
+    context.fillRect(gateX - 92, base - 176, 184, 14);
+    context.fillStyle = PALETTE.panel;
+    context.fillRect(gateX - 52, base - 164, 104, 34);
+    context.strokeStyle = PALETTE.corn;
+    context.lineWidth = 2;
+    context.strokeRect(gateX - 52, base - 164, 104, 34);
+    text('FOREST', gateX, base - 140, 20, PALETTE.corn, 'center');
+  }
+
   function drawHud(state, best) {
     context.textBaseline = 'top';
     textShadowed(scoreLabel(Math.floor(state.score)), 24, 18, 28, PALETTE.text, 'left');
@@ -424,6 +466,9 @@ export function createRenderer(canvas) {
     context.strokeRect(barX, 22, barW, 20);
     text(`${percent}% to the forest`, barX + barW / 2, 24, 17, '#171310', 'center');
     textShadowed(STAGES[state.stage].name, barX + barW / 2, 48, 17, PALETTE.text, 'center');
+    if (state.stage === STAGES.length - 1) {
+      textShadowed('FINAL CHASE!', barX + barW / 2, 70, 17, PALETTE.danger, 'center');
+    }
     const firstHeart = FIELD.width - 24 - LIVES * 30;
     for (let life = 0; life < LIVES; life += 1) {
       drawHeart(firstHeart + life * 30 + 12, 34, 13, life < state.lives);
@@ -479,6 +524,7 @@ export function createRenderer(canvas) {
       shakeMag = 0;
     }
     drawBackground(state, elapsed);
+    drawFinishGate(state);
     const runPhase = elapsed * 11;
     drawFarmer(farmer, runPhase);
     for (const o of state.obstacles) {

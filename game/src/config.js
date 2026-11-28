@@ -63,7 +63,28 @@ export const FARMER = {
   catchGap: 26,
   /** While the turkey hides in a haystack he loses the trail this fast. */
   loseTrailSpeed: 260,
+  /** The final chase (stage 4): he never falls back. He creeps forward this fast, in
+   * pixels per second, no matter what the turkey does — hiding is the only way to shed
+   * him. From his usual stage-4 start (≈ −40 px) he reaches ≈ +70 px by the finish,
+   * visible and closing, never catching a player who keeps running (a catch needs
+   * x ≥ 196). */
+  sprintCreep: 20,
 };
+
+/** The finish gate scrolls in once the turkey passes this distance, in percent. */
+export const GATE_START_PERCENT = 92;
+
+/**
+ * Fairness guard for the jump cycle: two obstacles the turkey must jump (fence, flame,
+ * haybale — and a haystack, which the turkey jumps unless it ducks to hide) never
+ * arrive closer together than this many seconds. The jump stays up 1.05 s and the
+ * turkey needs ~0.07 s of rise to clear a flame after landing, so anything under
+ * ~0.75 s is a death the player cannot avoid — the turkey lands on top of the next
+ * obstacle. The obstacle timer's own jitter (0.85–1.15×) and the uncoordinated haystack
+ * timer both produce such gaps; the guard skips the too-close spawn instead. 0.9 s
+ * leaves a small margin for frame granularity and the pilot's reaction.
+ */
+export const MIN_JUMP_GAP_SECONDS = 0.9;
 
 export const KNIFE = {
   width: 34,
@@ -114,10 +135,10 @@ export const POOL_SIZE = 96;
 
 export const PALETTE = {
   backdrop: '#171310',
-  /** Autumn sky, farmyard gold through kitchen dusk. */
-  sky: ['#f6c453', '#f2a65a', '#e07856'],
-  ground: ['#b5773a', '#a06a34', '#8a5a2e'],
-  grass: ['#7fae4c', '#6f9e42', '#5d8a38'],
+  /** Autumn sky, farmyard gold through kitchen dusk to the forest edge's deep dusk. */
+  sky: ['#f6c453', '#f2a65a', '#e07856', '#6b4a7a'],
+  ground: ['#b5773a', '#a06a34', '#8a5a2e', '#6b4a2e'],
+  grass: ['#7fae4c', '#6f9e42', '#5d8a38', '#4a7a38'],
   player: '#8a5230',
   tail: ['#a0522d', '#d2691e', '#e8a33c'],
   head: '#f3e2c7',

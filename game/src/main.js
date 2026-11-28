@@ -18,7 +18,7 @@ import { createAudio } from './audio.js';
 import { ACTION_CONFIRM, ACTION_JUMP, ACTION_MUTE, ACTION_PAUSE, createInput } from './input.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 import { stageShot } from './shots.js';
-import { distancePercent } from './stages.js';
+import { distancePercent, STAGES } from './stages.js';
 
 /** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
 const MAX_FRAME = 0.25;
@@ -116,11 +116,14 @@ function runGame() {
   let accumulator = 0;
   let last = performance.now();
   let dustTimer = 0;
+  /** The final chase's heartbeat clock: two low thumps about twice a second. */
+  let heartbeatTimer = 0;
 
   function startGame() {
     world.reset();
     particles.reset();
     accumulator = 0;
+    heartbeatTimer = 0;
     screen = SCREEN_PLAY;
     audio.unlock();
     audio.click();
@@ -211,6 +214,14 @@ function runGame() {
     const controls = { run: input.runDirection(), jump, duck: input.ducking() };
     const events = world.step(STEP, controls, false);
     particles.step(STEP);
+    // The final chase's heartbeat: two low thumps while the last stage runs.
+    if (world.state.stage === STAGES.length - 1) {
+      heartbeatTimer -= STEP;
+      if (heartbeatTimer <= 0) {
+        audio.heartbeat();
+        heartbeatTimer = 0.6;
+      }
+    }
     // Dust puffs at the turkey's feet while it runs on the ground.
     dustTimer -= STEP;
     if (world.state.player.onGround && dustTimer <= 0) {
